@@ -36,8 +36,8 @@ func TestNewRejectsIncompleteConfig(t *testing.T) {
 	}
 }
 
-// TestNewBuildsVertexClient checks that a valid config builds a Vertex AI client and that both
-// SDK call surfaces (generation and video) are filled in.
+// TestNewBuildsVertexClient checks that a valid config builds a Vertex AI client and that the
+// SDK call surface for generation is filled in.
 func TestNewBuildsVertexClient(t *testing.T) {
 	skipWithoutGCPCredentials(t)
 
@@ -49,8 +49,8 @@ func TestNewBuildsVertexClient(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
-	if client.modelClient == nil || client.videoClient == nil {
-		t.Errorf("client = %+v, want both SDK call surfaces filled in", client)
+	if client.modelClient == nil {
+		t.Errorf("client = %+v, want the SDK call surface filled in", client)
 	}
 	if client.requestTimeout != 90*time.Second {
 		t.Errorf("requestTimeout = %v, want 90s", client.requestTimeout)

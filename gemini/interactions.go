@@ -168,7 +168,7 @@ func interactionInput(prompt string, attachments []Attachment) (ia.InteractionsI
 			continue
 		}
 		field := fmt.Sprintf("attachments[%d]", i)
-		if err := attachment.validateSource(ErrInvalidAttachment, field); err != nil {
+		if err := attachment.validateSource(field); err != nil {
 			return ia.InteractionsInput{}, err
 		}
 		content, err := interactionContent(attachment, field)

@@ -26,11 +26,6 @@ var (
 	// ErrInvalidAttachment is returned when an attachment is specified incorrectly.
 	// This covers setting both Data and URI, and Data without a MIME type.
 	ErrInvalidAttachment = errors.New("gemini: invalid attachment")
-	// ErrEmptyOperationName is returned when the operation name is empty.
-	ErrEmptyOperationName = errors.New("gemini: operation name is empty")
-	// ErrInvalidVideoInput is returned when the combination of video generation inputs
-	// is one the API does not accept (such as Image together with Video).
-	ErrInvalidVideoInput = errors.New("gemini: invalid video generation input")
 	// ErrUnsupportedOption is returned when InteractionsGenerator receives GenerateOptions
 	// that cannot be mapped onto Interactions. Dropping them silently would bill a generation
 	// with a setting the caller thought was applied having no effect, so it stops before sending.
@@ -39,11 +34,6 @@ var (
 	// start with gs://. GCS is the only destination the API accepts.
 	ErrInvalidOutputURIPrefix = errors.New("gemini: output URI prefix must be a gs:// URI")
 )
-
-// ErrVideoGenerationFailed indicates that a video generation operation completed as a
-// failure. Fetching the operation itself succeeded, so it is distinct from a transport error.
-// It is returned on VideoOperation.Failure.
-var ErrVideoGenerationFailed = errors.New("gemini: video generation failed")
 
 // Sentinel errors for when communication with the API succeeded but the response content is unusable.
 // All of them are HTTP 200, so they are not covered by the SDK's built-in retries either.
@@ -63,6 +53,13 @@ var (
 	// ErrEmptyResponse indicates that a response came back with no candidates at all, without the
 	// input having been blocked (in DecodeJSON, also when the body is empty).
 	ErrEmptyResponse = errors.New("gemini: empty response")
+
+	// ErrMalformedResponse indicates that the model ended generation with MALFORMED_RESPONSE:
+	// it could not produce a well-formed response. Unlike ErrBlocked nothing in the request was
+	// refused, so sending the same request again can succeed; unlike ErrTruncated there is no
+	// limit to raise. Before it had its own sentinel it fell through to ErrBlocked, and the
+	// notice told the caller to revise a prompt that was never the problem.
+	ErrMalformedResponse = errors.New("gemini: malformed response")
 )
 
 // APIResponseError represents a logical error that occurred after communication with the API
@@ -77,7 +74,8 @@ var (
 //	    slog.Warn("blocked", "reason", apiErr.FinishReason)
 //	}
 type APIResponseError struct {
-	// Reason is the sentinel used for classification (ErrBlocked / ErrTruncated / ErrEmptyResponse).
+	// Reason is the sentinel used for classification (ErrBlocked / ErrTruncated /
+	// ErrMalformedResponse / ErrEmptyResponse).
 	Reason error
 	// FinishReason is the finish reason the model returned when generation was stopped midway.
 	// When the input was blocked or the response is empty, it is the zero value (empty string).
@@ -123,7 +121,7 @@ func isBlockedFinishReason(r genai.FinishReason) bool {
 
 // newFinishReasonError classifies an abnormal finish reason as an error.
 //
-// MAX_TOKENS and CONTINUATION are ErrTruncated. Mixing them into the same "blocked" as safety
+// MAX_TOKENS and CONTINUATION are ErrTruncated, and MALFORMED_RESPONSE is ErrMalformedResponse. Mixing them into the same "blocked" as safety
 // filters would give the notification the same heading even though the remedy (fix the prompt /
 // raise the output limit) differs.
 // Since genai v1.74.0 the SDK consumes CONTINUATION through automatic continuation, so it only
@@ -144,6 +142,12 @@ func newFinishReasonError(reason genai.FinishReason) *APIResponseError {
 			Reason:       ErrTruncated,
 			FinishReason: reason,
 			Message:      "generation was returned as a partial result awaiting continuation (reason: CONTINUATION)",
+		}
+	case genai.FinishReasonMalformedResponse:
+		return &APIResponseError{
+			Reason:       ErrMalformedResponse,
+			FinishReason: reason,
+			Message:      "the model could not produce a well-formed response; retrying may succeed (reason: MALFORMED_RESPONSE)",
 		}
 	}
 	return &APIResponseError{

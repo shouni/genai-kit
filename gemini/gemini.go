@@ -7,8 +7,8 @@
 // Vertex AI (see Config.APIKey).
 //
 // No genai types appear in the public API. Configuration value types and constants are
-// re-exported as aliases (ThinkingLevel / SafetyThreshold / Schema / SchemaType /
-// VideoReferenceType), so there is no need to import the genai SDK just to pick a value.
+// re-exported as aliases (ThinkingLevel / SafetyThreshold / Schema / SchemaType),
+// so there is no need to import the genai SDK just to pick a value.
 // Because they are aliases, genai values can also be passed as is.
 package gemini
 
@@ -21,18 +21,14 @@ import (
 	"google.golang.org/genai/interactions/retry"
 )
 
-// These assertions guarantee at compile time that Client satisfies the package's public interfaces.
+// This assertion guarantees at compile time that Client satisfies the package's public interface.
 // Without them, a drifting Client method signature would go unnoticed until a downstream
 // caller is built.
-var (
-	_ Generator      = (*Client)(nil)
-	_ VideoGenerator = (*Client)(nil)
-)
+var _ Generator = (*Client)(nil)
 
 // Client is the main struct wrapping the Gemini SDK.
 type Client struct {
 	modelClient       modelClient
-	videoClient       videoClient
 	interactionClient interactionClient
 	// interactionRetries is the retry configuration passed to Interactions calls.
 	// Interactions does not read genai's HTTPRetryOptions, so it is built separately from Config.
@@ -61,7 +57,6 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 
 	return &Client{
 		modelClient:        genAIModelClient{models: client.Models},
-		videoClient:        genAIVideoClient{models: client.Models, operations: client.Operations},
 		interactionClient:  client.Interactions,
 		interactionRetries: cfg.interactionRetryConfig(),
 		requestTimeout:     cfg.RequestTimeout,
