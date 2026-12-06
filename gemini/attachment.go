@@ -34,14 +34,9 @@ func (a Attachment) IsEmpty() bool {
 
 // validateSource checks that the ways of specifying the data (Data / URI) are mutually exclusive.
 // field is a label that shows in the error which input was invalid.
-//
-// sentinel is taken as an argument because the same "Data together with URI" is classified
-// differently from the caller's point of view (ErrInvalidAttachment for generation input,
-// ErrInvalidVideoInput for video generation input). The wording and the condition are kept
-// in one place while classification with errors.Is is preserved per path.
-func (a Attachment) validateSource(sentinel error, field string) error {
+func (a Attachment) validateSource(field string) error {
 	if len(a.Data) > 0 && a.URI != "" {
-		return fmt.Errorf("%w: %s must set exactly one of Data and URI", sentinel, field)
+		return fmt.Errorf("%w: %s must set exactly one of Data and URI", ErrInvalidAttachment, field)
 	}
 	return nil
 }
@@ -61,7 +56,7 @@ func attachmentParts(prompt string, attachments []Attachment) ([]*genai.Part, er
 		if attachment.IsEmpty() {
 			continue
 		}
-		if err := attachment.validateSource(ErrInvalidAttachment, fmt.Sprintf("attachments[%d]", i)); err != nil {
+		if err := attachment.validateSource(fmt.Sprintf("attachments[%d]", i)); err != nil {
 			return nil, err
 		}
 

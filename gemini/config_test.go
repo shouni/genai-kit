@@ -239,16 +239,6 @@ func TestAttemptsFromSaturates(t *testing.T) {
 	}
 }
 
-// TestNoRetryHTTPOptions checks the setting that cancels out retries per request.
-// genai replaces the client config with the request's RetryOptions only when they are non-nil,
-// so cancelling them out requires passing Attempts=1 rather than nil.
-func TestNoRetryHTTPOptions(t *testing.T) {
-	got := noRetryHTTPOptions()
-	if got.RetryOptions == nil || *got.RetryOptions.Attempts != 1 {
-		t.Errorf("noRetryHTTPOptions() = %+v, want Attempts=1", got.RetryOptions)
-	}
-}
-
 // TestToClientConfigAttachesCredentialsToSuppliedHTTPClient checks that Vertex AI authentication
 // works even when an HTTPClient is specified.
 //

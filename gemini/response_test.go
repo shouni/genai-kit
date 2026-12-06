@@ -171,6 +171,8 @@ func TestFinishReasonHasTwoUnsetValues(t *testing.T) {
 		{"MAX_TOKENS", genai.FinishReasonMaxTokens, true, ErrTruncated},
 		// CONTINUATION is a partial result. It arrives when automatic continuation is off, and the body is incomplete just as with MAX_TOKENS.
 		{"CONTINUATION", genai.FinishReasonContinuation, true, ErrTruncated},
+		// MALFORMED_RESPONSE refused nothing; retrying can succeed, so it is not a block either.
+		{"MALFORMED_RESPONSE", genai.FinishReasonMalformedResponse, true, ErrMalformedResponse},
 		{"SAFETY", genai.FinishReasonSafety, true, ErrBlocked},
 		{"RECITATION", genai.FinishReasonRecitation, true, ErrBlocked},
 	}
@@ -186,7 +188,7 @@ func TestFinishReasonHasTwoUnsetValues(t *testing.T) {
 				if !errors.Is(err, tt.wantErr) {
 					t.Errorf("extractText() error = %v, want %v", err, tt.wantErr)
 				}
-				if tt.wantErr == ErrTruncated && errors.Is(err, ErrBlocked) {
+				if tt.wantErr != ErrBlocked && errors.Is(err, ErrBlocked) {
 					t.Errorf("%s must not also classify as ErrBlocked: %v", tt.reason, err)
 				}
 				return

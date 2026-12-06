@@ -126,36 +126,17 @@ func TestAttachmentPartsBuildsFileDataForURIs(t *testing.T) {
 	}
 }
 
-// TestAttachmentValidateSourceClassifiesByCallerSentinel checks that the same "Data together
-// with URI" is classified into a different sentinel per call path.
-//
-// The definition is in one place (validateSource), but downstream errors.Is must work as
-// ErrInvalidAttachment for generation input and as ErrInvalidVideoInput for video generation input.
-func TestAttachmentValidateSourceClassifiesByCallerSentinel(t *testing.T) {
+// TestAttachmentValidateSourceRejectsDataWithURI checks that "Data together with URI" is
+// ErrInvalidAttachment and names which input was invalid.
+func TestAttachmentValidateSourceRejectsDataWithURI(t *testing.T) {
 	both := Attachment{MIMEType: "image/png", Data: []byte("bytes"), URI: "gs://bucket/cover.png"}
 
-	tests := []struct {
-		name     string
-		sentinel error
-		other    error
-	}{
-		{"generation input", ErrInvalidAttachment, ErrInvalidVideoInput},
-		{"video generation input", ErrInvalidVideoInput, ErrInvalidAttachment},
+	err := both.validateSource("Image")
+	if !errors.Is(err, ErrInvalidAttachment) {
+		t.Fatalf("validateSource() error = %v, want %v", err, ErrInvalidAttachment)
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := both.validateSource(tt.sentinel, "Image")
-			if !errors.Is(err, tt.sentinel) {
-				t.Fatalf("validateSource() error = %v, want %v", err, tt.sentinel)
-			}
-			if errors.Is(err, tt.other) {
-				t.Errorf("validateSource() error = %v, want it not classified as %v", err, tt.other)
-			}
-			if !strings.Contains(err.Error(), "Image") {
-				t.Errorf("error = %q, want it to name which input was invalid", err)
-			}
-		})
+	if !strings.Contains(err.Error(), "Image") {
+		t.Errorf("error = %q, want it to name which input was invalid", err)
 	}
 
 	t.Run("no error when only one is set", func(t *testing.T) {
@@ -164,7 +145,7 @@ func TestAttachmentValidateSourceClassifiesByCallerSentinel(t *testing.T) {
 			{URI: "gs://bucket/cover.png"},
 			{},
 		} {
-			if err := a.validateSource(ErrInvalidAttachment, "Image"); err != nil {
+			if err := a.validateSource("Image"); err != nil {
 				t.Errorf("validateSource(%+v) error = %v, want nil", a, err)
 			}
 		}

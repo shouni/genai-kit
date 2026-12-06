@@ -50,7 +50,7 @@ type GenerateOptions struct {
 	// The valid token range differs per model. When used across models,
 	// ThinkingLevel is more portable.
 	ThinkingBudget *int32
-	// ThinkingLevel specifies the amount of thinking as a level (MINIMAL / LOW / MEDIUM / HIGH).
+	// ThinkingLevel specifies the amount of thinking as a level (MINIMAL / LOW / MEDIUM / HIGH / XHIGH).
 	// Compared with ThinkingBudget's token count, its advantage is being model-independent.
 	//
 	// ThinkingBudget and ThinkingLevel are mutually exclusive ways to specify it.
@@ -122,8 +122,11 @@ const (
 	ThinkingLow ThinkingLevel = genai.ThinkingLevelLow
 	// ThinkingMedium does a moderate amount of thinking.
 	ThinkingMedium ThinkingLevel = genai.ThinkingLevelMedium
-	// ThinkingHigh does the deepest thinking. Quality goes up, but it is slow and expensive.
+	// ThinkingHigh does deep thinking. Quality goes up, but it is slow and expensive.
 	ThinkingHigh ThinkingLevel = genai.ThinkingLevelHigh
+	// ThinkingXHigh does the deepest thinking, beyond ThinkingHigh. Only models that offer it
+	// accept it; the slowest and most expensive level.
+	ThinkingXHigh ThinkingLevel = genai.ThinkingLevelXhigh
 )
 
 // SafetyThreshold is the safety filter's block threshold (an alias of genai.HarmBlockThreshold).
