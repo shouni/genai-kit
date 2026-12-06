@@ -63,7 +63,6 @@ type Config struct {
 
 	// RequestTimeout is the time limit for one generation call (including retries).
 	// 0 means unlimited, following only the deadline of the caller's context.
-	// It does not apply to waiting for video generation to complete (veo's settings handle that).
 	RequestTimeout time.Duration
 
 	// HTTPClient replaces the HTTP client used by the genai SDK.
@@ -221,14 +220,6 @@ func (c Config) interactionRetryConfig() *retry.Config {
 		RetryConnectionErrors: true,
 		MaxRetries:            new(int(maxRetries)),
 	}
-}
-
-// noRetryHTTPOptions cancels out the client's retry settings for a single request.
-// It is used on paths where the caller owns the interval and timeout, such as polling.
-// It passes "exactly once" rather than nil because genai only applies a request's RetryOptions
-// as an override when they are non-nil.
-func noRetryHTTPOptions() *genai.HTTPOptions {
-	return &genai.HTTPOptions{RetryOptions: &genai.HTTPRetryOptions{Attempts: new(int32(1))}}
 }
 
 // attemptsFrom converts the retry count into genai's total attempt count (including the first).

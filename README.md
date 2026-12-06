@@ -13,8 +13,8 @@ English | [日本語](README.ja.md)
 ## 🚀 About - a Vertex AI client that keeps the genai SDK out of its public API. It neither stores results nor hands out credentials
 
 **Gen Ai Kit** is a Go library for **Google Cloud Vertex AI**. It covers text generation, multimodal
-input via `gs://`, image generation with reference images, music generation with Lyria, and video
-generation with Veo. It does not decide where results are stored, and it leaves authentication to
+input via `gs://`, image generation with reference images, and music generation with Lyria.
+It does not decide where results are stored, and it leaves authentication to
 Application Default Credentials.
 
 **The backend is Vertex AI** (`Config.APIKey` is the one temporary exception; see below),
@@ -74,15 +74,6 @@ not notice from reading the godoc.
     quality gates, such as structure validation, can sit between them.
   * `lyria.MusicRecipe` / `MusicSection` / `LyricsDraft` / `AIModels` are aliases of the `music` types,
     so existing spellings keep working.
-* **`veo`**: submitting Veo video generation and waiting for completion. **`gemini` owns "one round
-  trip at a time", and `veo` owns "how to wait".**
-  * It can be called as `Submit` (submit only) and `Wait` (resume waiting by passing the name). On a
-    job platform with a cap on execution time, you can submit and return for now.
-  * **Retries apply to the submission, not to each poll.** Adding backoff inside the polling as well
-    would make the configured interval and timeout meaningless. Transient failures are tolerated up to
-    `WithMaxPollErrors` times.
-  * **Input modes cannot be combined** (image / video / references). Combinations the API is certain
-    to reject are refused with `ErrInvalidVideoInput` before sending.
 * **`callguard`**: firing interval, per-call time limit and deduplication (singleflight) for AI calls.
   * **Quota is per project, not per kind of operation.** Throttling text generation and image
     generation separately achieves nothing, so the whole workflow shares one `Guard`, and only the
@@ -99,14 +90,11 @@ two-method interface from `gemini`, so tests need neither the SDK nor GCP creden
 
 ```text
 genai-kit/
-├── gemini/      # Vertex AI client: generation, retries, response extraction, and Veo's single round trip
+├── gemini/      # Vertex AI client: generation, retries, response extraction
 ├── imagegen/    # image generation with gs:// reference images (gemini.Generator is injected)
 ├── music/       # data types for a song's structure; a dependency-free leaf
 ├── lyria/       # three stages: lyrics → recipe → audio
-├── veo/         # submitting Veo video generation and waiting for completion
-├── callguard/   # firing interval, time limit and deduplication; a dependency-free leaf
-└── internal/
-    └── poll/    #   the polling skeleton used by veo
+└── callguard/   # firing interval, time limit and deduplication; a dependency-free leaf
 ```
 
 Every import path is prefixed with `github.com/shouni/genai-kit/`.
@@ -154,7 +142,7 @@ func main() {
 Credentials, so on environments such as Cloud Run the application can run without holding an API key.
 Locally, prepare credentials with `gcloud auth application-default login`.
 
-Examples of generation with attachments, image generation, music generation and video generation are on
+Examples of generation with attachments, image generation and music generation are on
 [pkg.go.dev](https://pkg.go.dev/github.com/shouni/genai-kit).
 **The costly pitfalls are also written in each godoc** — reference image URIs are `gs://` only, with
 neither HTTP fetching nor the File API (the `imagegen` package); the `NegativePrompt` separator is a
