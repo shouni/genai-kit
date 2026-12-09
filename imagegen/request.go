@@ -87,8 +87,8 @@ func (c *Client) prepare(req Request) (preparedRequest, error) {
 	}
 
 	opts := req.GenerateOptions
-	// The seed is decided on the generator side exactly once, before sending. toResponse returns
-	// opts.Seed as UsedSeed as is, so the value filled in here reaches the caller.
+	// Only with WithAutoSeed is a missing seed decided here, exactly once, before sending.
+	// toResponse returns opts.Seed as UsedSeed as is, so the value filled in here reaches the caller.
 	if c.autoSeed && opts.Seed == nil {
 		opts.Seed = newSeed()
 	}
@@ -194,7 +194,7 @@ func newSeed() *int64 {
 }
 
 // seedOrZero dereferences *int64 safely.
-// nil (WithoutAutoSeed with no seed specified either) becomes 0.
+// nil (no seed specified and automatic seeding off, the default) becomes 0.
 func seedOrZero(seed *int64) int64 {
 	if seed == nil {
 		return 0

@@ -94,8 +94,7 @@ func TestToResponseReportsMissingImage(t *testing.T) {
 }
 
 // TestToResponseRecordsZeroSeedWhenUnset checks that UsedSeed is 0 when no seed is set
-// (WithoutAutoSeed). Automatic seeding is the default because this 0 cannot be told apart
-// from "a seed the API picked".
+// (the default without WithAutoSeed). This 0 cannot be told apart from "a seed the API picked".
 func TestToResponseRecordsZeroSeedWhenUnset(t *testing.T) {
 	got, err := newPrepared(nil).toResponse(&gemini.Response{
 		Attachments: []gemini.Attachment{{MIMEType: "image/png", Data: []byte("x")}},
