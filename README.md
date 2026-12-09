@@ -53,8 +53,9 @@ not notice from reading the godoc.
     decode and the excerpt in the error message in one go, and reports failures as
     `ErrEmptyResponse` / `ErrInvalidJSON`. Calling `json.Unmarshal` directly means that on a path that
     forgot the repair, a generation that took minutes is lost entirely.
-* **`imagegen`**: image generation with reference images. It takes care of joining prompts, picking
-  seeds, defaults and extracting the image. Reference images are either `gs://` (`Images`) or bytes
+* **`imagegen`**: image generation with reference images. It takes care of joining prompts,
+  defaults and extracting the image. No seed is sent unless the request sets one (`WithAutoSeed`
+  picks one, for models that accept seeds). Reference images are either `gs://` (`Images`) or bytes
   the caller has already fetched (`References`). **Fetching is not this package's job** — for an HTTP
   reference image, the caller decides the fetch path, timeout and size limit, and passes the bytes.
 * **`music`**: the data types for a song's structure (`Recipe` / `Section` / `LyricsDraft` /

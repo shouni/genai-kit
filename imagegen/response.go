@@ -15,8 +15,9 @@ type Response struct {
 	// If not specified it is empty, and Data holds the image.
 	URI      string
 	MIMEType string
-	// UsedSeed is the seed specified in the request (or picked automatically).
-	// The API does not return the seed in the response, so this is a record of the value sent.
+	// UsedSeed is the seed specified in the request (or picked automatically with WithAutoSeed).
+	// The API does not return the seed in the response, so this is a record of the value sent;
+	// 0 when no seed was sent.
 	UsedSeed int64
 	// Model is the model name used for generation. It is included in the response so that callers
 	// do not have to carry it separately from the request for cost accounting or metadata storage.
