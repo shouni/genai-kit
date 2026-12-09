@@ -47,16 +47,27 @@ type Client struct {
 // Option is an optional Client setting.
 type Option func(*Client)
 
-// WithoutAutoSeed disables automatic seeding of requests that do not specify a seed.
+// WithAutoSeed makes the client pick a random seed for requests that do not specify one.
 //
-// By default, a generation without a Seed gets a random seed picked before sending.
-// If seed selection is left to the API, the value is not included in the response, so
-// Response.UsedSeed is recorded as 0 and regeneration under the same conditions becomes
-// impossible (0 is a valid seed, so it cannot be told apart from "not recorded" either).
-// Automatic seeding does not change the randomness of the result — the only difference is
-// whether the API or the generator picks the seed.
+// By default no seed is sent unless the caller sets Request.Seed, and the model decides on its
+// own. Some image models refuse the seed field outright (gemini-nano-banana-3 answers 400
+// "seed is not supported for this model."), so a seed the caller never asked for must not be
+// what breaks every generation. The cost is that the API does not return the seed it chose:
+// Response.UsedSeed is then 0 and the image cannot be reproduced by seed.
 //
-// Use this option only when the caller manages seeds entirely itself.
+// Use this option only with a model that accepts seeds, when reproducing an image by its
+// recorded UsedSeed matters. Automatic seeding does not change the randomness of the result —
+// the only difference is whether the API or the generator picks the seed.
+func WithAutoSeed() Option {
+	return func(c *Client) {
+		c.autoSeed = true
+	}
+}
+
+// WithoutAutoSeed keeps the default: no seed is sent unless the request sets one.
+//
+// Deprecated: automatic seeding is off by default since v1.11.0, so this option does nothing.
+// Remove it from the New call.
 func WithoutAutoSeed() Option {
 	return func(c *Client) {
 		c.autoSeed = false
@@ -75,7 +86,7 @@ func New(ai gemini.Generator, opts ...Option) (*Client, error) {
 		return nil, ErrGeneratorRequired
 	}
 
-	c := &Client{ai: ai, autoSeed: true}
+	c := &Client{ai: ai}
 	for _, opt := range opts {
 		if opt != nil {
 			opt(c)

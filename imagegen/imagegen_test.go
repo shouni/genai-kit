@@ -64,10 +64,10 @@ func TestNewRequiresGenerator(t *testing.T) {
 }
 
 func TestNewIgnoresNilOption(t *testing.T) {
-	client, err := New(&fakeGenerator{}, nil, WithoutAutoSeed())
+	client, err := New(&fakeGenerator{}, nil, WithAutoSeed())
 
 	require.NoError(t, err)
-	assert.False(t, client.autoSeed)
+	assert.True(t, client.autoSeed)
 }
 
 // TestGenerateSendsPromptAndReferences checks that reference images are passed as attachments
@@ -124,14 +124,15 @@ func TestGenerateSendsInlineReferences(t *testing.T) {
 	assert.Equal(t, gemini.Attachment{Data: []byte("downloaded"), MIMEType: "image/webp"}, call.Attachments[1])
 }
 
-// TestGenerateMintsSeedBeforeSending checks that the seed is picked before sending.
+// TestWithAutoSeedMintsSeedBeforeSending checks that with WithAutoSeed a seed is picked and
+// recorded when the request has none.
 //
 // The API does not return the seed it picked in the response, so leaving it to the API would
 // record UsedSeed as 0, making regeneration under the same conditions impossible (0 is a valid
 // seed, so it cannot be told apart from "not recorded" either).
-func TestGenerateMintsSeedBeforeSending(t *testing.T) {
+func TestWithAutoSeedMintsSeedBeforeSending(t *testing.T) {
 	ai := imageResponder("image/png", []byte("x"))
-	client, err := New(ai)
+	client, err := New(ai, WithAutoSeed())
 	require.NoError(t, err)
 
 	got, err := client.Generate(context.Background(), Request{Model: "imagen-test", Prompt: "p"})
@@ -165,18 +166,26 @@ func TestGenerateRespectsExplicitSeed(t *testing.T) {
 	assert.Equal(t, seed, *ai.lastCall(t).Opts.Seed)
 }
 
-// TestWithoutAutoSeedLeavesSeedToAPI checks that with automatic seeding off, no seed is sent
-// and UsedSeed is 0. This setting hands seed management entirely to the caller.
-func TestWithoutAutoSeedLeavesSeedToAPI(t *testing.T) {
-	ai := imageResponder("image/png", []byte("x"))
-	client, err := New(ai, WithoutAutoSeed())
-	require.NoError(t, err)
+// TestGenerateSendsNoSeedByDefault checks that without WithAutoSeed no seed is sent and
+// UsedSeed is 0. Some models refuse the seed field (gemini-nano-banana-3 answers 400), so a seed
+// the caller did not ask for must not be sent (2026-12-09).
+func TestGenerateSendsNoSeedByDefault(t *testing.T) {
+	for name, opts := range map[string][]Option{
+		"default":                    nil,
+		"deprecated WithoutAutoSeed": {WithoutAutoSeed()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ai := imageResponder("image/png", []byte("x"))
+			client, err := New(ai, opts...)
+			require.NoError(t, err)
 
-	got, err := client.Generate(context.Background(), Request{Model: "imagen-test", Prompt: "p"})
-	require.NoError(t, err)
+			got, err := client.Generate(context.Background(), Request{Model: "imagen-test", Prompt: "p"})
+			require.NoError(t, err)
 
-	assert.Nil(t, ai.lastCall(t).Opts.Seed)
-	assert.Zero(t, got.UsedSeed)
+			assert.Nil(t, ai.lastCall(t).Opts.Seed)
+			assert.Zero(t, got.UsedSeed)
+		})
+	}
 }
 
 // TestGeneratePropagatesGenerationError checks that a failed generation call is returned as is.
