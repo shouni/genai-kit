@@ -143,6 +143,9 @@ func applyImageConfig(genConfig *genai.GenerateContentConfig, opts GenerateOptio
 // It is not a Client method because it does not depend on Client state, so it can be
 // tested without a client.
 func buildGenerateConfig(opts GenerateOptions) (*genai.GenerateContentConfig, error) {
+	if opts.PreviousInteractionID != "" || opts.Store != nil {
+		return nil, fmt.Errorf("%w: PreviousInteractionID/Store", ErrInteractionsOnlyOption)
+	}
 	genConfig := &genai.GenerateContentConfig{
 		SafetySettings:  opts.SafetySettings,
 		Temperature:     opts.Temperature,

@@ -379,3 +379,65 @@ func TestConfigInteractionRetryConfig(t *testing.T) {
 		}
 	})
 }
+
+// lyria4WAVResponse has the shape lyria-4 returned on 2026-12-16: an id, the song plan as text, a
+// thought step carrying only a signature, and the audio in its own step.
+const lyria4WAVResponse = `{
+  "id": "v1_abc",
+  "status": "completed",
+  "steps": [
+    {"type": "model_output", "content": [{"type": "text", "text": "# City Lights\n&gt; bpm: 174\n\n## Verse\n\nCity lights are fading slow"}]},
+    {"type": "thought", "signature": "c2ln"},
+    {"type": "model_output", "content": [{"type": "audio", "mime_type": "audio/wav", "data": "UklGRg=="}]}
+  ]
+}`
+
+// TestInteractionsGenerateReturnsTheInteractionID pins that the ID comes back (it is what a later
+// edit continues from) and that a thought step is skipped rather than read as output.
+func TestInteractionsGenerateReturnsTheInteractionID(t *testing.T) {
+	fake := &fakeInteractionClient{resp: interactionFromJSON(t, lyria4WAVResponse)}
+	g := newTestInteractions(fake, InteractionsConfig{AudioMIMEType: "audio/wav"})
+
+	resp, err := g.Generate(context.Background(), "lyria-4", "piano", nil, GenerateOptions{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if resp.InteractionID != "v1_abc" {
+		t.Errorf("InteractionID = %q, want v1_abc", resp.InteractionID)
+	}
+	if !strings.HasPrefix(resp.Text, "# City Lights") || strings.Contains(resp.Text, "c2ln") {
+		t.Errorf("Text = %q, want the plan text only", resp.Text)
+	}
+	if len(resp.Audios) != 1 {
+		t.Errorf("Audios = %d entries, want 1", len(resp.Audios))
+	}
+}
+
+// TestInteractionsGenerateSendsTheContinuation pins the two fields an edit needs, and that neither is
+// sent when unset (a plain generation must stay byte-identical).
+func TestInteractionsGenerateSendsTheContinuation(t *testing.T) {
+	fake := &fakeInteractionClient{resp: interactionFromJSON(t, lyria4WAVResponse)}
+	g := newTestInteractions(fake, InteractionsConfig{})
+
+	if _, err := g.Generate(context.Background(), "lyria-4", "edit", nil, GenerateOptions{
+		PreviousInteractionID: "v1_prev",
+		Store:                 new(true),
+	}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	body := sentBody(t, fake)
+	if body["previous_interaction_id"] != "v1_prev" || body["store"] != true {
+		t.Errorf("previous_interaction_id = %v, store = %v", body["previous_interaction_id"], body["store"])
+	}
+
+	if _, err := g.Generate(context.Background(), "lyria-4", "plain", nil, GenerateOptions{}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	body = sentBody(t, fake)
+	if _, ok := body["previous_interaction_id"]; ok {
+		t.Errorf("previous_interaction_id sent without being set: %v", body)
+	}
+	if _, ok := body["store"]; ok {
+		t.Errorf("store sent without being set: %v", body)
+	}
+}
