@@ -96,8 +96,10 @@ func jsonOptions(seed *int64, schema *gemini.Schema) gemini.GenerateOptions {
 
 // audioOptions returns options optimised for audio generation with Lyria.
 // Lyria models return audio without a response MIME type, so none is specified.
-func audioOptions(seed *int64) gemini.GenerateOptions {
-	return baseOptions(seed, "")
+func audioOptions(seed *int64, previousInteractionID string) gemini.GenerateOptions {
+	opts := baseOptions(seed, "")
+	opts.PreviousInteractionID = previousInteractionID
+	return opts
 }
 
 // baseOptions builds base options with the package-wide safety settings and seed applied.

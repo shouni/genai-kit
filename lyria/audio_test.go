@@ -285,3 +285,22 @@ func TestImagesHashDistinguishesContentAndType(t *testing.T) {
 	assert.NotEqual(t, imagesHash(base), imagesHash(otherData))
 	assert.NotEqual(t, imagesHash(base), imagesHash(otherType))
 }
+
+// TestGenerateAudioContinuesAnEarlierTake pins the edit path: the earlier take's ID is sent as the
+// continuation, and the new take's own ID comes back so it can be edited again.
+func TestGenerateAudioContinuesAnEarlierTake(t *testing.T) {
+	resp := audioResponse("audio/wav", []byte{1}, "# Song")
+	resp.InteractionID = "v1_new"
+	ai := &fakeGenerator{resp: resp}
+	g := newAudioGenerator(ai)
+
+	track, err := g.GenerateAudio(context.Background(), AudioRequest{Prompt: "rewrite Verse 2", PreviousInteractionID: "v1_old"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "v1_old", ai.lastCall(t).Opts.PreviousInteractionID)
+	assert.Equal(t, "v1_new", track.InteractionID)
+
+	_, err = g.GenerateAudio(context.Background(), AudioRequest{Prompt: "new song"})
+	require.NoError(t, err)
+	assert.Empty(t, ai.lastCall(t).Opts.PreviousInteractionID, "a new song must not continue anything")
+}

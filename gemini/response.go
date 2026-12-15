@@ -26,6 +26,10 @@ type Response struct {
 	// It is not included in Text.
 	Thoughts string
 	Usage    *TokenUsage
+	// InteractionID is the ID of the interaction that produced this response (InteractionsGenerator
+	// only; empty from generateContent). Pass it as GenerateOptions.PreviousInteractionID to continue
+	// from this result.
+	InteractionID string
 }
 
 // TokenUsage is the token usage of a generation response.

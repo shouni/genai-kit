@@ -108,6 +108,12 @@ func buildModelInteraction(model, prompt string, attachments []Attachment, opts 
 	if opts.SystemPrompt != "" {
 		body.SystemInstruction = new(opts.SystemPrompt)
 	}
+	if opts.PreviousInteractionID != "" {
+		body.PreviousInteractionID = new(opts.PreviousInteractionID)
+	}
+	if opts.Store != nil {
+		body.Store = new(*opts.Store)
+	}
 
 	audioMIMEType := defaultAudioMIMEType
 	if strings.HasPrefix(opts.ResponseMIMEType, "audio/") {
@@ -319,6 +325,9 @@ func responseFromInteraction(it *ia.Interaction) (*Response, error) {
 		Text:        text.String(),
 		Attachments: attachments,
 		Usage:       tokenUsageFromInteraction(it.Usage),
+	}
+	if it.ID != nil {
+		resp.InteractionID = *it.ID
 	}
 	for _, attachment := range attachments {
 		switch {

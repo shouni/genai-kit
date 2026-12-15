@@ -479,3 +479,16 @@ func TestSeedToPtrInt32(t *testing.T) {
 		})
 	}
 }
+
+// TestBuildGenerateConfigRefusesInteractionsOnlyOptions pins that generateContent refuses an edit
+// request instead of quietly billing a fresh generation.
+func TestBuildGenerateConfigRefusesInteractionsOnlyOptions(t *testing.T) {
+	for _, opts := range []GenerateOptions{
+		{PreviousInteractionID: "v1_prev"},
+		{Store: new(false)},
+	} {
+		if _, err := buildGenerateConfig(opts); !errors.Is(err, ErrInteractionsOnlyOption) {
+			t.Errorf("buildGenerateConfig(%+v) error = %v, want ErrInteractionsOnlyOption", opts, err)
+		}
+	}
+}
