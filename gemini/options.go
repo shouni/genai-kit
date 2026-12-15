@@ -99,6 +99,22 @@ type GenerateOptions struct {
 	// Through an API key, the SDK returns an error before sending, and with InteractionsGenerator it is
 	// ErrUnsupportedOption.
 	OutputURIPrefix string
+
+	// --- Interactions only (InteractionsGenerator) ---
+
+	// PreviousInteractionID continues an earlier interaction: the model sees that turn's input and
+	// output, so the prompt can ask for a change to it ("rewrite only the Chorus"). It is the ID that
+	// came back on Response.InteractionID. lyria-4 edits a song this way (inpainting, extending, stem
+	// changes); the earlier turn must have been stored (Store).
+	//
+	// generateContent has no such field, so Client.Generate returns ErrInteractionsOnlyOption.
+	PreviousInteractionID string
+	// Store controls whether the API keeps this interaction so a later turn can continue it with
+	// PreviousInteractionID. nil leaves it to the API default. A turn stored with false cannot be
+	// continued.
+	//
+	// Like PreviousInteractionID, it exists only on Interactions.
+	Store *bool
 }
 
 // HasImageConfig reports whether at least one image-generation-specific parameter is set.

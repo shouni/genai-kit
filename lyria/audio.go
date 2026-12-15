@@ -32,6 +32,12 @@ type AudioRequest struct {
 	Seed *int64
 	// Images are the attached reference images.
 	Images []ImagePayload
+	// PreviousInteractionID continues an earlier take (Track.InteractionID) instead of generating a
+	// new song: Prompt then says what to change ("rewrite only Verse 2, keep everything else").
+	// lyria-4 answers with the whole song, the unchanged spans re-rendered close to the original,
+	// and lists in its plan which spans it copied and which it edited (SongPlan.Spans). Empty
+	// means a new song. Models without multi-turn editing (lyria-3.5) refuse it at the API.
+	PreviousInteractionID string
 }
 
 // Track is the result of one audio generation. The MIME type and text cannot be recreated by
@@ -42,15 +48,22 @@ type Track struct {
 	// MIMEType is the MIME type of Audio (such as "audio/mpeg").
 	// It is used to decide the extension and Content-Type when saving.
 	MIMEType string
-	// SungLyrics is the text returned together with the audio.
+	// SungLyrics is the text returned together with the audio, as the API returned it.
 	//
 	// lyria-3.5 returns here the score it laid out itself (measured: sections written as [[B1]] [[C2]],
-	// sung lines starting with [:], lyrics in the notation they were passed in). It is not a
-	// transcription of what was played, so comparing it with the requested lyrics only reveals
-	// "lines the model never intended to sing in the first place".
+	// sung lines starting with [:], lyrics in the notation they were passed in). lyria-4 returns a
+	// Markdown song plan instead (title, description, duration and BPM, then one "## Section" per
+	// part with its direction and lyric lines; measured 2026-12-16), with ">" HTML-escaped as "&gt;";
+	// read it with ParseSongPlan. Either way it is the plan, not a transcription of what was played,
+	// so comparing it with the requested lyrics only reveals "lines the model never intended to sing
+	// in the first place".
 	//
 	// An empty string is not abnormal. Some models return no text, and some generations are instrumental only.
 	SungLyrics string
+	// InteractionID identifies this take on the Interactions API. Pass it as
+	// AudioRequest.PreviousInteractionID to edit the take. Empty when the generator was not
+	// Interactions (generateContent returns none).
+	InteractionID string
 }
 
 // Clone returns a copy the caller can modify safely.
@@ -89,14 +102,14 @@ func (g *audioGenerator) GenerateAudio(ctx context.Context, req AudioRequest) (*
 	promptText := req.Prompt
 	images := req.Images
 	imageHash := imagesHash(images)
-	key := callguard.Key("audio-full", targetModel, promptText, callguard.SeedKey(req.Seed), imageHash)
+	key := callguard.Key("audio-full", targetModel, promptText, callguard.SeedKey(req.Seed), imageHash, req.PreviousInteractionID)
 	track, err := callguard.Do(ctx, &g.group, g.guard, key, func(execCtx context.Context) (*Track, error) {
 		resp, err := g.aiClient.Generate(
 			execCtx,
 			targetModel,
 			promptText,
 			images,
-			audioOptions(req.Seed),
+			audioOptions(req.Seed, req.PreviousInteractionID),
 		)
 		if err != nil {
 			return nil, fmt.Errorf("lyria generation failed (model: %s): %w", targetModel, err)
@@ -107,9 +120,10 @@ func (g *audioGenerator) GenerateAudio(ctx context.Context, req AudioRequest) (*
 		}
 
 		return &Track{
-			Audio:      audio.Data,
-			MIMEType:   audio.MIMEType,
-			SungLyrics: resp.Text,
+			Audio:         audio.Data,
+			MIMEType:      audio.MIMEType,
+			SungLyrics:    resp.Text,
+			InteractionID: resp.InteractionID,
 		}, nil
 	})
 	if err != nil {

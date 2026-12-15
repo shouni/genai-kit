@@ -30,6 +30,11 @@ var (
 	// that cannot be mapped onto Interactions. Dropping them silently would bill a generation
 	// with a setting the caller thought was applied having no effect, so it stops before sending.
 	ErrUnsupportedOption = errors.New("gemini: option not supported by interactions")
+
+	// ErrInteractionsOnlyOption is returned when Client.Generate (generateContent) receives an option
+	// that only the Interactions API has (PreviousInteractionID, Store). Dropping it silently would
+	// bill a fresh generation where the caller asked to edit an earlier one.
+	ErrInteractionsOnlyOption = errors.New("gemini: option only supported by interactions")
 	// ErrInvalidOutputURIPrefix is returned when GenerateOptions.OutputURIPrefix does not
 	// start with gs://. GCS is the only destination the API accepts.
 	ErrInvalidOutputURIPrefix = errors.New("gemini: output URI prefix must be a gs:// URI")

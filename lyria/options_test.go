@@ -73,7 +73,7 @@ func TestAudioOptions(t *testing.T) {
 	t.Parallel()
 
 	t.Run("does not pass seed when it is nil", func(t *testing.T) {
-		got := audioOptions(nil)
+		got := audioOptions(nil, "")
 
 		assert.Nil(t, got.Seed)
 		assert.Empty(t, got.ResponseMIMEType)
@@ -82,7 +82,7 @@ func TestAudioOptions(t *testing.T) {
 	t.Run("keeps seed", func(t *testing.T) {
 		seed := int64(42)
 
-		got := audioOptions(&seed)
+		got := audioOptions(&seed, "")
 
 		require.NotNil(t, got.Seed)
 		assert.Equal(t, seed, *got.Seed)
